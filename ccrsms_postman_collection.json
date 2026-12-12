@@ -1,0 +1,320 @@
+{
+  "info": {
+    "name": "CCRSMS End-to-End & NFR API Suite",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" }
+  ],
+  "item": [
+    {
+      "name": "0. Reset DB (Admin Setup)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('DB reset returns 200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "x-user-role", "value": "Admin" },
+          { "key": "x-user-name", "value": "System Admin" }
+        ],
+        "url": "{{baseUrl}}/api/reset"
+      }
+    },
+    {
+      "name": "TC-01a: Register Customer (Sara)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('TC-01a: Status 201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('NFR-01: Response under 3000ms', () => pm.expect(pm.response.responseTime).to.be.below(3000));",
+              "const json = pm.response.json();",
+              "pm.expect(json.customer.id).to.eql('CUST-101');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-role", "value": "Staff" },
+          { "key": "x-user-name", "value": "Resort Staff" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Sara\",\"contact\":\"0300-1234567\",\"address\":\"F-10/3, Islamabad\",\"email\":\"sara@example.com\",\"gender\":\"Female\"}"
+        },
+        "url": "{{baseUrl}}/api/customers/register"
+      }
+    },
+    {
+      "name": "TC-02a & TC-06a Prep: Register Cat (Large/Deluxe/Quiet zone)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Cat created with ID CAT-201', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.expect(pm.response.json().cat.id).to.eql('CAT-201');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-role", "value": "Staff" },
+          { "key": "x-user-name", "value": "Resort Staff" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"customerId\":\"CUST-101\",\"name\":\"Milo\",\"breed\":\"Persian\",\"age\":\"2 Years\",\"size\":\"Large\",\"comfort\":\"Deluxe\",\"specialReq\":\"Quiet zone\",\"expiryDate\":\"2027-06-15\"}"
+        },
+        "url": "{{baseUrl}}/api/cats"
+      }
+    },
+    {
+      "name": "TC-04a: Vaccination Check (Up to date)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('TC-04a: Vaccination Up to date', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().cat.vaccination.status).to.eql('Up to date');",
+              "});",
+              "pm.test('NFR-01: Query under 3000ms', () => pm.expect(pm.response.responseTime).to.be.below(3000));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-role", "value": "Veterinarian" },
+          { "key": "x-user-name", "value": "Dr. Tariq (Vet)" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"vaccineName\":\"FVRCP\",\"expiryDate\":\"2027-06-15\"}"
+        },
+        "url": "{{baseUrl}}/api/cats/CAT-201/vaccination"
+      }
+    },
+    {
+      "name": "TC-05a & TC-06a: Create Booking #1001 (RM-201 & PKR 7,500)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('TC-05a & TC-06a: Booking 1001 in Quiet Royal Loft RM-201 & PKR 7500', () => {",
+              "  pm.response.to.have.status(201);",
+              "  const b = pm.response.json().booking;",
+              "  pm.expect(b.roomId).to.eql('RM-201');",
+              "  pm.expect(b.amountDue).to.eql(7500);",
+              "});",
+              "pm.test('NFR-01: Booking latency < 5000ms', () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-role", "value": "Staff" },
+          { "key": "x-user-name", "value": "Resort Staff" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"customerId\":\"CUST-101\",\"catId\":\"CAT-201\",\"serviceType\":\"Boarding\",\"date\":\"2026-12-20\",\"timeSlot\":\"15:00\",\"days\":3}"
+        },
+        "url": "{{baseUrl}}/api/bookings"
+      }
+    },
+    {
+      "name": "TC-05b Setup: Fill Slot Capacity (Booking #1002 at 15:00)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Second booking at 15:00 fills slotCapacity=2', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-role", "value": "Staff" },
+          { "key": "x-user-name", "value": "Resort Staff" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"customerId\":\"CUST-101\",\"catId\":\"CAT-201\",\"serviceType\":\"Grooming\",\"date\":\"2026-12-20\",\"timeSlot\":\"15:00\",\"days\":1}"
+        },
+        "url": "{{baseUrl}}/api/bookings"
+      }
+    },
+    {
+      "name": "TC-05b: Reject Full Slot & Suggest Alternative Slots",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('TC-05b: Returns 409 Conflict with alternative slots', () => {",
+              "  pm.response.to.have.status(409);",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.alternatives).to.include('16:00');",
+              "  pm.expect(json.alternatives).to.include('17:00');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-role", "value": "Staff" },
+          { "key": "x-user-name", "value": "Resort Staff" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"customerId\":\"CUST-101\",\"catId\":\"CAT-201\",\"serviceType\":\"Boarding\",\"date\":\"2026-12-20\",\"timeSlot\":\"15:00\",\"days\":1}"
+        },
+        "url": "{{baseUrl}}/api/bookings"
+      }
+    },
+    {
+      "name": "TC-08c: Reject Insufficient Cash Payment (PKR 5,000 < 7,500)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('TC-08c: Blocks partial cash payment with 400', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.include('Status remains Unpaid');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-role", "value": "Staff" },
+          { "key": "x-user-name", "value": "Resort Staff" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookingId\":\"1001\",\"paymentMethod\":\"Cash\",\"amountPaid\":5000}"
+        },
+        "url": "{{baseUrl}}/api/billing/pay"
+      }
+    },
+    {
+      "name": "TC-08a & TC-08b: Process Valid Cash Payment (PKR 7,500 -> Paid)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('TC-08b: Booking synced to Paid', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().booking.paymentStatus).to.eql('Paid');",
+              "});",
+              "pm.test('NFR-01: Payment transaction < 5000ms', () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-role", "value": "Staff" },
+          { "key": "x-user-name", "value": "Resort Staff" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookingId\":\"1001\",\"paymentMethod\":\"Cash\",\"amountPaid\":7500}"
+        },
+        "url": "{{baseUrl}}/api/billing/pay"
+      }
+    },
+    {
+      "name": "TC-05c: Cancel Booking #1002 & Release Slot",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('TC-05c: Booking cancelled', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().booking.status).to.eql('Cancelled');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "x-user-role", "value": "Staff" },
+          { "key": "x-user-name", "value": "Resort Staff" }
+        ],
+        "url": "{{baseUrl}}/api/bookings/1002/cancel"
+      }
+    },
+    {
+      "name": "TC-10a: RBAC Security - Veterinarian Blocked from Billing (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('TC-10a & NFR-03: Vet receives 403 Forbidden on Billing API', () => {",
+              "  pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-role", "value": "Veterinarian" },
+          { "key": "x-user-name", "value": "Dr. Tariq (Vet)" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookingId\":\"1001\",\"paymentMethod\":\"Cash\",\"amountPaid\":7500}"
+        },
+        "url": "{{baseUrl}}/api/billing/pay"
+      }
+    }
+  ]
+}

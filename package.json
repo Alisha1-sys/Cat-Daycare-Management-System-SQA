@@ -1,0 +1,23 @@
+{
+  "name": "cat-castle-rms",
+  "version": "1.0.0",
+  "description": "Cat Castle Resort Management System (CCRSMS) v1.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.1",
+    "nodemailer": "^10.6.1"
+  },
+  "directories": {
+    "test": "tests"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}
